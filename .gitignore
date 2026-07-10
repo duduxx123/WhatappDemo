@@ -34,3 +34,6 @@ build/
 
 ### Uploads ###
 uploads/
+
+### Sensitive config ###
+src/main/resources/application.yml
