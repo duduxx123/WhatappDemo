@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp 消息发送测试面板</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface2: #334155;
+            --border: #475569;
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --primary: #25D366;
+            --primary-dark: #1da851;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --warning: #f59e0b;
+            --radius: 8px;
+            --transition: 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .header .logo {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+        .header h1 {
+            font-size: 28px;
+            color: var(--primary);
+            font-weight: 700;
+        }
+        .header p {
+            color: var(--text2);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .icon { font-size: 20px; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .tab.active {
+            background: var(--primary-dark);
+            color: white;
+        }
+        .tab:hover:not(.active) {
+            color: var(--text);
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* Form */
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .form-row.single {
+            flex-direction: column;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text2);
+            margin-bottom: 5px;
+        }
+        .form-group label .req {
+            color: var(--danger);
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-family: inherit;
+            transition: var(--transition);
+            outline: none;
+            width: 100%;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37,211,102,0.15);
+        }
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 13px;
+        }
+        .form-group select {
+            cursor: pointer;
+        }
+        .form-group .hint {
+            font-size: 11px;
+            color: var(--text2);
+            margin-top: 3px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { background: var(--border); }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Response */
+        .response-area {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .response-area .ok { color: #25D366; }
+        .response-area .err { color: #ef4444; }
+        .response-area .info { color: #94a3b8; }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-ok { background: rgba(37,211,102,0.2); color: #25D366; }
+        .badge-err { background: rgba(239,68,68,0.2); color: #ef4444; }
+
+        /* JSON editor hint */
+        .json-examples {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .json-example {
+            font-size: 11px;
+            padding: 4px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--info);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .json-example:hover {
+            background: var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .form-row { flex-direction: column; }
+            .tabs { flex-wrap: wrap; }
+        }
+
+        /* Upload area */
+        .upload-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .upload-area input[type="file"] {
+            display: none;
+        }
+        .upload-btn {
+            padding: 8px 16px;
+            background: var(--info);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: var(--transition);
+        }
+        .upload-btn:hover { background: #2563eb; }
+        .upload-btn.loading { opacity: 0.6; pointer-events: none; }
+        .upload-status {
+            font-size: 12px;
+            color: var(--text2);
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .upload-status.ok { color: var(--primary); }
+        .upload-status.err { color: var(--danger); }
+        .upload-preview {
+            max-width: 200px;
+            max-height: 80px;
+            border-radius: 6px;
+            margin-top: 6px;
+            display: none;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .status-dot.on { background: #25D366; }
+        .status-dot.off { background: #ef4444; }
+        .status-dot.pending { background: #f59e0b; animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">💬</div>
+        <h1>WhatsApp 消息发送测试面板</h1>
+        <p>阿里云 ChatApp · WhatsApp Business API</p>
+    </div>
+
+    <!-- Message Type Tabs -->
+    <div class="card">
+        <div class="card-title"><span class="icon">📨</span> 消息类型</div>
+
+        <div class="tabs" id="messageTabs">
+            <button class="tab active" data-tab="text">📝 文本消息</button>
+            <button class="tab" data-tab="template">📋 模板消息</button>
+            <button class="tab" data-tab="image">🖼 图片消息</button>
+            <button class="tab" data-tab="video">🎬 视频消息</button>
+            <button class="tab" data-tab="document">📎 文档消息</button>
+            <button class="tab" data-tab="custom">⚡ 自定义JSON</button>
+        </div>
+
+        <!-- Form -->
+        <form id="sendForm">
+            <!-- Common fields -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label>发送方号码 (From) <span style="color:var(--text2);font-weight:400;">— 自动从配置加载</span></label>
+                    <input type="text" id="from" placeholder="从配置文件自动读取..." style="color:var(--text2);">
+                    <span class="hint">可在 application.yml 中设置默认值，也可在此覆盖</span>
+                </div>
+                <div class="form-group">
+                    <label><span class="req">*</span> 接收方号码 (To)</label>
+                    <input type="text" id="to" placeholder="如: 8613900001234" required>
+                    <span class="hint">国际格式：国家代码 + 手机号</span>
+                </div>
+            </div>
+
+            <!-- Text message fields -->
+            <div id="textFields">
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label><span class="req">*</span> 消息文本</label>
+                        <textarea id="textContent" placeholder="输入要发送的文本消息..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Template message fields (hidden by default) -->
+            <div id="templateFields" style="display:none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><span class="req">*</span> 模板 Code</label>
+                        <input type="text" id="templateCode" placeholder="如: 744c4b5c79c9432497a075bdfca3****">
+                    </div>
+                    <div class="form-group">
+                        <label><span class="req">*</span> 语言</label>
+                        <select id="language">
+                            <option value="en">English (en)</option>
+                            <option value="zh_CN">简体中文 (zh_CN)</option>
+                            <option value="zh_HK">繁体中文 (zh_HK)</option>
+                            <option value="ja">日本語 (ja)</option>
+                            <option value="ko">한국어 (ko)</option>
+                            <option value="ar">العربية (ar)</option>
+                            <option value="es">Español (es)</option>
+                            <option value="pt_BR">Português (pt_BR)</option>
+                            <option value="id">Bahasa Indonesia (id)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>模板参数 (JSON格式)</label>
+                        <textarea id="templateParams" placeholder='{"name": "张三", "otp": "123456"}'></textarea>
+                        <span class="hint">key-value 格式，对应模板中定义的变量名</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image message fields (hidden by default) -->
+            <div id="imageFields" style="display:none;">
+                <div class="upload-area">
+                    <input type="file" id="imageFileUpload" accept="image/*">
+                    <button type="button" class="upload-btn" id="imageUploadBtn" onclick="document.getElementById('imageFileUpload').click()">📁 本地上传图片</button>
+                    <span class="upload-status" id="imageUploadStatus"></span>
+                </div>
+                <img class="upload-preview" id="imagePreview">
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label><span class="req">*</span> 图片链接 (Link)</label>
+                        <input type="text" id="imageLink" placeholder="https://example.com/image.jpg 或使用上方上传按钮">
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>图片说明 (Caption)</label>
+                        <input type="text" id="imageCaption" placeholder="图片描述文字（可选）">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video message fields -->
+            <div id="videoFields" style="display:none;">
+                <div class="upload-area">
+                    <input type="file" id="videoFileUpload" accept="video/*">
+                    <button type="button" class="upload-btn" id="videoUploadBtn" onclick="document.getElementById('videoFileUpload').click()">📁 本地上传视频</button>
+                    <span class="upload-status" id="videoUploadStatus"></span>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label><span class="req">*</span> 视频链接 (Link)</label>
+                        <input type="text" id="videoLink" placeholder="https://example.com/video.mp4 或使用上方上传按钮">
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>视频说明 (Caption)</label>
+                        <input type="text" id="videoCaption" placeholder="视频描述文字（可选）">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document message fields -->
+            <div id="documentFields" style="display:none;">
+                <div class="upload-area">
+                    <input type="file" id="docFileUpload">
+                    <button type="button" class="upload-btn" id="docUploadBtn" onclick="document.getElementById('docFileUpload').click()">📁 本地上传文件</button>
+                    <span class="upload-status" id="docUploadStatus"></span>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><span class="req">*</span> 文档链接 (Link)</label>
+                        <input type="text" id="docLink" placeholder="https://example.com/file.pdf 或使用上方上传按钮">
+                    </div>
+                    <div class="form-group">
+                        <label><span class="req">*</span> 文件名 (FileName)</label>
+                        <input type="text" id="docFileName" placeholder="document.pdf（上传后自动填写）">
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>文档说明 (Caption)</label>
+                        <input type="text" id="docCaption" placeholder="文档描述文字（可选）">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom JSON fields -->
+            <div id="customFields" style="display:none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><span class="req">*</span> Type</label>
+                        <select id="customType">
+                            <option value="message">message</option>
+                            <option value="template">template</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><span class="req">*</span> MessageType</label>
+                        <select id="customMessageType">
+                            <option value="text">text</option>
+                            <option value="image">image</option>
+                            <option value="video">video</option>
+                            <option value="audio">audio</option>
+                            <option value="document">document</option>
+                            <option value="interactive">interactive</option>
+                            <option value="contacts">contacts</option>
+                            <option value="location">location</option>
+                            <option value="sticker">sticker</option>
+                            <option value="reaction">reaction</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label><span class="req">*</span> Content (完整JSON)</label>
+                        <div class="json-examples">
+                            <span class="json-example" data-content='{"text":"hello world"}'>📝 text示例</span>
+                            <span class="json-example" data-content='{"link":"https://example.com/img.jpg","caption":"看图"}'>🖼 image示例</span>
+                            <span class="json-example" data-content='{"link":"https://example.com/video.mp4","caption":"看视频"}'>🎬 video示例</span>
+                            <span class="json-example" data-content='{"link":"https://example.com/file.pdf","fileName":"doc.pdf"}'>📎 document示例</span>
+                            <span class="json-example" data-content='{"longitude":121.4737,"latitude":31.2304,"name":"上海"}'>📍 location示例</span>
+                            <span class="json-example" data-content='{"messageId":"wamid.xxx","emoji":"❤️"}'>💭 reaction示例</span>
+                        </div>
+                        <textarea id="customContent" placeholder='{"text": "hello whatsapp"}' style="min-height:100px;"></textarea>
+                    </div>
+                </div>
+                <div class="form-row" id="customTemplateRow" style="display:none;">
+                    <div class="form-group">
+                        <label>TemplateCode</label>
+                        <input type="text" id="customTemplateCode">
+                    </div>
+                    <div class="form-group">
+                        <label>Language</label>
+                        <input type="text" id="customLanguage" value="en">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Options (collapsible) -->
+            <details class="advanced-section" style="margin-top:8px;">
+                <summary style="cursor:pointer;color:var(--text2);font-size:13px;padding:4px 0;">
+                    ⚙ 高级选项
+                </summary>
+                <div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:8px;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>子账户空间 ID (CustSpaceId)</label>
+                            <input type="text" id="custSpaceId" placeholder="不填则不传此参数">
+                            <span class="hint">⚠ 同一阿里云账号下有多个 WABA（WhatsApp 商家账户）时才需填写，用于区分不同业务线。只有一个 WABA 则留空即可。</span>
+                        </div>
+                        <div class="form-group">
+                            <label>引用消息 ID (ContextMessageId)</label>
+                            <input type="text" id="contextMessageId" placeholder="不填则不传此参数">
+                            <span class="hint">⚠ 回复客户某条具体消息时使用。填上客户发来的消息 ID，你发出的消息就会显示为对该消息的"引用回复"。</span>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Buttons -->
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="sendBtn">
+                    🚀 发送消息
+                </button>
+                <button type="button" class="btn btn-secondary" id="retryBtn" style="display:none;" title="重试上一次失败的发送">
+                    🔄 重试
+                </button>
+                <button type="button" class="btn btn-secondary" id="clearBtn">
+                    🗑 清空日志
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Response Log -->
+    <div class="card">
+        <div class="card-title">
+            <span class="icon">📋</span> 发送日志
+            <span id="logCount" style="font-size:12px;color:var(--text2);margin-left:auto;"></span>
+        </div>
+        <div class="response-area" id="responseLog">
+            <span class="info">等待发送消息...</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+(function() {
+    // ---- State ----
+    let activeTab = 'text';
+    let logEntries = [];
+    let lastRequestBody = null;  // 用于手动重试
+
+    // ---- DOM refs ----
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+
+    const tabs = $$('#messageTabs .tab');
+    const fieldSets = {
+        text: $('#textFields'),
+        template: $('#templateFields'),
+        image: $('#imageFields'),
+        video: $('#videoFields'),
+        document: $('#documentFields'),
+        custom: $('#customFields'),
+    };
+    const customMsgType = $('#customMessageType');
+    const customType = $('#customType');
+
+    // ---- Tab switching ----
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            activeTab = tab.dataset.tab;
+
+            // Show/hide field sets
+            Object.entries(fieldSets).forEach(([key, el]) => {
+                el.style.display = key === activeTab ? '' : 'none';
+            });
+
+            // Custom type toggle
+            if (activeTab === 'custom') {
+                customType.dispatchEvent(new Event('change'));
+            }
+        });
+    });
+
+    // Custom type -> show/hide template fields
+    customType.addEventListener('change', () => {
+        $('#customTemplateRow').style.display = customType.value === 'template' ? '' : 'none';
+    });
+    customMsgType.addEventListener('change', () => {
+        if (customMsgType.value === 'text') {
+            $('#customContent').value = '{"text": "hello whatsapp"}';
+        } else if (customMsgType.value === 'image') {
+            $('#customContent').value = '{"link": "https://example.com/img.jpg", "caption": "查看图片"}';
+        } else if (customMsgType.value === 'video') {
+            $('#customContent').value = '{"link": "https://example.com/video.mp4", "caption": "查看视频"}';
+        } else if (customMsgType.value === 'document') {
+            $('#customContent').value = '{"link": "https://example.com/file.pdf", "fileName": "document.pdf"}';
+        } else if (customMsgType.value === 'location') {
+            $('#customContent').value = '{"longitude": 121.4737, "latitude": 31.2304, "name": "上海"}';
+        } else {
+            $('#customContent').value = '';
+        }
+    });
+
+    // JSON example buttons
+    $$('.json-example').forEach(btn => {
+        btn.addEventListener('click', () => {
+            $('#customContent').value = btn.dataset.content;
+        });
+    });
+
+    // ---- Build request body ----
+    function buildRequestBody() {
+        const to = $('#to').value.trim();
+        const from = $('#from').value.trim();
+        const custSpaceId = $('#custSpaceId').value.trim();
+        const contextMessageId = $('#contextMessageId').value.trim();
+
+        if (!to) {
+            alert('请填写接收方号码');
+            return null;
+        }
+
+        let body = {
+            to: to,
+        };
+
+        // from 可选：留空则使用后端配置的默认号码
+        if (from) body.from = from;
+        if (custSpaceId) body.custSpaceId = custSpaceId;
+        if (contextMessageId) body.contextMessageId = contextMessageId;
+
+        switch (activeTab) {
+            case 'text':
+                body.type = 'message';
+                body.messageType = 'text';
+                const text = $('#textContent').value.trim();
+                if (!text) { alert('请输入消息文本'); return null; }
+                body.content = JSON.stringify({ text: text });
+                break;
+
+            case 'template':
+                body.type = 'template';
+                body.templateCode = $('#templateCode').value.trim();
+                body.language = $('#language').value;
+                if (!body.templateCode) { alert('请输入模板 Code'); return null; }
+                const tpRaw = $('#templateParams').value.trim();
+                if (tpRaw) {
+                    try {
+                        body.templateParams = JSON.parse(tpRaw);
+                    } catch (e) {
+                        alert('模板参数 JSON 格式无效: ' + e.message);
+                        return null;
+                    }
+                }
+                // Ensure they're strings
+                if (body.templateParams) {
+                    Object.keys(body.templateParams).forEach(k => {
+                        body.templateParams[k] = String(body.templateParams[k]);
+                    });
+                }
+                break;
+
+            case 'image':
+                body.type = 'message';
+                body.messageType = 'image';
+                const imgLink = $('#imageLink').value.trim();
+                if (!imgLink) { alert('请输入图片链接'); return null; }
+                const imgCap = $('#imageCaption').value.trim();
+                body.content = JSON.stringify({ link: imgLink, caption: imgCap || undefined });
+                break;
+
+            case 'video':
+                body.type = 'message';
+                body.messageType = 'video';
+                const vidLink = $('#videoLink').value.trim();
+                if (!vidLink) { alert('请输入视频链接'); return null; }
+                const vidCap = $('#videoCaption').value.trim();
+                body.content = JSON.stringify({ link: vidLink, caption: vidCap || undefined });
+                break;
+
+            case 'document':
+                body.type = 'message';
+                body.messageType = 'document';
+                const docLink = $('#docLink').value.trim();
+                const docName = $('#docFileName').value.trim();
+                if (!docLink || !docName) { alert('请输入文档链接和文件名'); return null; }
+                const docCap = $('#docCaption').value.trim();
+                body.content = JSON.stringify({ link: docLink, fileName: docName, caption: docCap || undefined });
+                break;
+
+            case 'custom':
+                body.type = $('#customType').value;
+                if (body.type === 'message') {
+                    body.messageType = $('#customMessageType').value;
+                }
+                const customContent = $('#customContent').value.trim();
+                if (!customContent) { alert('请输入 Content JSON'); return null; }
+                try { JSON.parse(customContent); } catch(e) { alert('Content JSON 无效: ' + e.message); return null; }
+                body.content = customContent;
+                if (body.type === 'template') {
+                    body.templateCode = $('#customTemplateCode').value.trim();
+                    body.language = $('#customLanguage').value.trim();
+                }
+                break;
+        }
+
+        return body;
+    }
+
+    // ---- Logging ----
+    function addLog(entry) {
+        const now = new Date();
+        const time = now.toLocaleTimeString('zh-CN', { hour12: false });
+        logEntries.unshift({ time, ...entry });
+        if (logEntries.length > 50) logEntries.length = 50;
+        renderLog();
+    }
+
+    function renderLog() {
+        const logEl = $('#responseLog');
+        $('#logCount').textContent = `共 ${logEntries.length} 条`;
+        if (logEntries.length === 0) {
+            logEl.innerHTML = '<span class="info">等待发送消息...</span>';
+            return;
+        }
+        logEl.innerHTML = logEntries.map(e => {
+            const cls = e.success === true ? 'ok' : (e.success === false ? 'err' : '');
+            const badge = e.success === true
+                ? '<span class="badge badge-ok">成功</span>'
+                : (e.success === false
+                    ? '<span class="badge badge-err">失败</span>'
+                    : '<span style="color:#f59e0b;">⏳ 发送中...</span>');
+            return `<div style="margin-bottom:12px;border-bottom:1px solid #30363d;padding-bottom:8px;">
+                <span class="info">[${e.time}]</span> ${badge}
+                <span style="color:var(--text2);margin-left:8px;">${e.summary}</span>
+                <div style="margin-top:4px;color:var(--text2);">${e.detail}</div>
+            </div>`;
+        }).join('');
+    }
+
+    // ---- Submit ----
+    $('#sendForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = buildRequestBody();
+        if (!body) return;
+
+        const sendBtn = $('#sendBtn');
+        sendBtn.disabled = true;
+        sendBtn.textContent = '⏳ 发送中...';
+        $('#retryBtn').style.display = 'none';
+        lastRequestBody = body;
+
+        addLog({ success: 'pending', summary: '正在发送...', detail: JSON.stringify(body, null, 2) });
+
+        try {
+            const res = await fetch('/api/whatsapp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+            const contentType = res.headers.get('content-type') || '';
+
+            if (!res.ok || !contentType.includes('application/json')) {
+                // 收到了非 JSON 响应（通常是 HTML 错误页），把原始内容打出来
+                const rawText = await res.text();
+                const preview = rawText.substring(0, 500);  // 只显示前 500 字符
+                addLog({
+                    success: false,
+                    summary: `HTTP ${res.status} · 响应不是 JSON（Content-Type: ${contentType || '未知'}）`,
+                    detail: preview,
+                });
+                return;
+            }
+
+            const data = await res.json();
+
+            if (data.code === 200) {
+                addLog({
+                    success: true,
+                    summary: `messageId: ${data.data?.messageId || 'N/A'}`,
+                    detail: JSON.stringify(data, null, 2),
+                });
+                lastRequestBody = null;
+            } else {
+                addLog({
+                    success: false,
+                    summary: data.message || '发送失败',
+                    detail: JSON.stringify(data, null, 2),
+                });
+                $('#retryBtn').style.display = '';
+            }
+        } catch (err) {
+            addLog({
+                success: false,
+                summary: err.name === 'TypeError' && err.message.includes('fetch')
+                    ? '无法连接到服务器（请确认通过 http://localhost:8080 访问此页面）'
+                    : `请求异常: ${err.message}`,
+                detail: err.message,
+            });
+            $('#retryBtn').style.display = '';
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = '🚀 发送消息';
+        }
+    });
+
+    // ---- Retry ----
+    $('#retryBtn').addEventListener('click', () => {
+        if (!lastRequestBody) return;
+        $('#sendForm').dispatchEvent(new Event('submit'));
+    });
+
+    // ---- Clear log ----
+    $('#clearBtn').addEventListener('click', () => {
+        logEntries = [];
+        renderLog();
+    });
+
+    // ---- Load config on page load ----
+    (async function init() {
+
+        function buildWarnPage(title, msg, correctUrl) {
+            return '<div style="text-align:center;padding:100px 20px;color:#ef4444;font-size:18px;font-family:sans-serif;">'
+                + '<h1 style="font-size:28px;">' + title + '</h1>'
+                + '<p style="margin:16px 0;">' + msg + '</p>'
+                + '<p style="color:#25D366;">请直接在浏览器地址栏输入：<br>'
+                + '<code style="font-size:16px;background:#1e293b;padding:4px 12px;border-radius:4px;">' + correctUrl + '</code></p>'
+                + '</div>';
+        }
+
+        // 诊断：显示当前访问地址和 API 基地址
+        const apiBase = window.location.origin;
+        console.log('=== 诊断信息 ===');
+        console.log('当前页面URL:', window.location.href);
+        console.log('API基地址:', apiBase);
+        console.log('将请求:', apiBase + '/api/whatsapp/send');
+        console.log('===============');
+
+        // 检测：不是通过 file:// 或非 8080 端口访问
+        if (apiBase.startsWith('file://')) {
+            document.body.innerHTML = buildWarnPage(
+                '⚠ 访问方式错误',
+                '你直接打开了 HTML 文件（file:// 协议），API 请求无法发送到后端。',
+                'http://localhost:8080/index.html'
+            );
+            return;
+        }
+        if (!apiBase.includes(':8080')) {
+            document.body.innerHTML = buildWarnPage(
+                '⚠ 端口错误',
+                '当前访问端口为 <b>' + window.location.port + '</b>（可能是 IDE 内置预览），Spring Boot 运行在 <b>8080</b> 端口。',
+                'http://localhost:8080/index.html'
+            );
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/whatsapp/config');
+            const data = await res.json();
+            if (data.code === 200 && data.data && data.data.fromPhoneNumber) {
+                const fromInput = $('#from');
+                fromInput.value = data.data.fromPhoneNumber;
+                fromInput.style.color = '';
+                fromInput.placeholder = '已从配置自动加载，可覆盖';
+            }
+            console.log('Config loaded:', data);
+        } catch (e) {
+            console.warn('Failed to load config:', e.message);
+        }
+    })();
+
+    // ==================== 文件上传 ====================
+
+    /**
+     * 上传文件到服务器，返回公网可访问的 URL
+     * @param {File} file - 要上传的文件
+     * @param {string} statusElId - 状态文本元素 ID
+     * @param {string} btnElId - 上传按钮元素 ID
+     * @returns {Promise<{url: string, filename: string}|null>}
+     */
+    async function uploadFile(file, statusElId, btnElId) {
+        const statusEl = document.getElementById(statusElId);
+        const btnEl = document.getElementById(btnElId);
+
+        statusEl.textContent = '⏳ 上传中...';
+        statusEl.className = 'upload-status';
+        btnEl.classList.add('loading');
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const resp = await fetch('/api/whatsapp/upload', { method: 'POST', body: formData });
+            let json;
+            try {
+                json = await resp.json();
+            } catch (parseErr) {
+                // 可能返回了非 JSON（如超出大小限制的 HTML 错误页）
+                const raw = await resp.text().catch(() => '');
+                throw new Error('服务器返回非 JSON 响应' + (raw ? '：' + raw.substring(0, 200) : ''));
+            }
+
+            if (json.code === 200 && json.data) {
+                statusEl.textContent = '✓ 上传成功 (' + formatFileSize(json.data.size) + ')';
+                statusEl.className = 'upload-status ok';
+                // 补全为绝对 URL（阿里云要求 http/https 开头）
+                let fullUrl = json.data.url;
+                if (fullUrl.startsWith('/')) {
+                    fullUrl = window.location.origin + fullUrl;
+                }
+                return { url: fullUrl, filename: json.data.filename, originalName: file.name };
+            } else {
+                statusEl.textContent = '✗ ' + (json.message || '上传失败');
+                statusEl.className = 'upload-status err';
+                return null;
+            }
+        } catch (err) {
+            statusEl.textContent = '✗ 网络错误: ' + err.message;
+            statusEl.className = 'upload-status err';
+            return null;
+        } finally {
+            btnEl.classList.remove('loading');
+        }
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // ---- 图片上传 ----
+    document.getElementById('imageFileUpload').addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        const result = await uploadFile(file, 'imageUploadStatus', 'imageUploadBtn');
+        if (result) {
+            document.getElementById('imageLink').value = result.url;
+            // 预览
+            const preview = document.getElementById('imagePreview');
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+        }
+    });
+
+    // ---- 视频上传 ----
+    document.getElementById('videoFileUpload').addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        const result = await uploadFile(file, 'videoUploadStatus', 'videoUploadBtn');
+        if (result) {
+            document.getElementById('videoLink').value = result.url;
+        }
+    });
+
+    // ---- 文档上传 ----
+    document.getElementById('docFileUpload').addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        const result = await uploadFile(file, 'docUploadStatus', 'docUploadBtn');
+        if (result) {
+            document.getElementById('docLink').value = result.url;
+            document.getElementById('docFileName').value = file.name;
+        }
+    });
+
+})();
+</script>
+</body>
+</html>
